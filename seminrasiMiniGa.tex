@@ -1,0 +1,172 @@
+\documentclass[a4paper]{article}
+
+\usepackage[serbian]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Vizualizacija problema zadržavanja vode pomoću Qt okvira}
+\author{Lazar Lazović\\
+Matematički fakultet, Univerzitet u Beogradu}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+Problem zadržavanja vode između stubića različitih visina predstavlja klasičan
+algoritamski problem koji se često koristi za ilustraciju tehnika dinamičkog
+programiranja. U ovom radu predstavljen je interaktivni softverski alat
+implementiran u programskom jeziku C++ korišćenjem Qt okvira, koji omogućava
+vizuelni prikaz stubića, količine zadržane vode i ukupne površine vode za
+korisnički unet niz celobrojnih vrednosti. Vizualizacija dodatno prikazuje
+stubiće kao niz spojenih kvadratića, čime se jasno vidi diskretna visina svakog
+stubića.
+\end{abstract}
+
+\section{Uvod}
+Vizualizacija algoritama ima značajnu ulogu u razumevanju apstraktnih koncepata,
+posebno u oblasti struktura podataka i algoritama. Jedan od poznatih problema je
+tzv. \emph{Trapping Rain Water} problem, gde je cilj izračunati količinu vode koja
+se može zadržati između stubića različitih visina.
+
+Cilj ovog projekta je razvoj jednostavne grafičke aplikacije koja korisniku
+omogućava da unese proizvoljan niz brojeva i dobije jasan grafički prikaz stubića,
+vode iznad njih, kao i numeričku vrednost ukupne zadržane vode.
+
+\section{Definicija problema}
+Dat je niz nenegativnih celobrojnih vrednosti
+\[
+h = (h_0, h_1, \dots, h_{n-1}),
+\]
+gde svaka vrednost predstavlja visinu jednog stubića. Nakon padavina,
+između stubića se može zadržati određena količina vode.
+
+Količina vode iznad stubića na poziciji $i$ određena je formulom:
+\[
+w_i = \max(0, \min(L_i, R_i) - h_i),
+\]
+gde su:
+\begin{itemize}
+    \item $L_i$ – maksimalna visina stubića levo od pozicije $i$,
+    \item $R_i$ – maksimalna visina stubića desno od pozicije $i$.
+\end{itemize}
+
+Ukupna količina vode dobija se sumiranjem svih $w_i$.
+
+\section{Algoritamsko rešenje}
+Algoritam koristi dve pomoćne nizove:
+\begin{itemize}
+    \item \texttt{levoMax} – maksimalna visina stubića levo od tekuće pozicije,
+    \item \texttt{desnoMax} – maksimalna visina stubića desno od tekuće pozicije.
+\end{itemize}
+
+Oba niza se izračunavaju u linearnom vremenu, nakon čega se za svaki indeks
+izračunava količina zadržane vode. Ukupna vremenska složenost algoritma iznosi
+$O(n)$, dok je prostorna složenost takođe $O(n)$.
+
+\section{Implementacija funkcije za računanje vode}
+
+Centralni deo logike implementiran je funkcijom:
+
+\begin{verbatim}
+QVector<int> izracunajVodu(const QVector<int>& h, int& povrsina)
+{
+    int n = h.size();
+    QVector<int> voda(n, 0);
+    povrsina = 0;
+
+    if (n == 0) return voda;
+
+    QVector<int> levoMax(n), desnoMax(n);
+
+    levoMax[0] = h[0];
+    for (int i = 1; i < n; i++)
+        levoMax[i] = qMax(levoMax[i - 1], h[i]);
+
+    desnoMax[n - 1] = h[n - 1];
+    for (int i = n - 2; i >= 0; i--)
+        desnoMax[i] = qMax(desnoMax[i + 1], h[i]);
+
+    for (int i = 0; i < n; i++) {
+        voda[i] = qMax(0, qMin(levoMax[i], desnoMax[i]) - h[i]);
+        povrsina += voda[i];
+    }
+
+    return voda;
+}
+\end{verbatim}
+
+Funkcija prima niz visina stubića i referencu na promenljivu u kojoj se čuva
+ukupna površina vode.  
+
+Rad funkcije se sastoji iz sledećih koraka:
+
+\begin{itemize}
+    \item Kreira se niz \texttt{levoMax} koji za svaku poziciju pamti najveću visinu
+    stubića gledano s leve strane.
+    \item Kreira se niz \texttt{desnoMax} koji za svaku poziciju pamti najveću visinu
+    stubića gledano s desne strane.
+    \item Za svaku poziciju računa se visina vode kao razlika između manjeg od ta
+    dva maksimuma i trenutne visine stubića.
+    \item Ukupna površina vode dobija se sabiranjem svih pojedinačnih količina.
+\end{itemize}
+
+\section{Grafička implementacija}
+
+Aplikacija je implementirana u programskom jeziku C++ korišćenjem Qt okvira.
+Glavna klasa koristi \texttt{QPainter} za iscrtavanje stubića i vode.
+
+Korisniku je omogućeno da putem dijaloga unese novi niz brojeva, nakon čega se
+grafički prikaz automatski ažurira. Stubici se crtaju crnom bojom, dok je voda
+prikazana plavom poluprovidnom bojom. Na vrhu prozora ispisuje se ukupna površina
+zadržane vode.
+
+\section{Vizualizacija}
+
+Svaki stubić se prikazuje kao pravougaonik čija je visina proporcionalna vrednosti
+u nizu. Stubići su spojeni jedan uz drugi bez razmaka, čime se dobija kontinuirani
+profil terena.
+
+Radi boljeg razumevanja diskretne strukture podataka, svaki stubić je dodatno
+podeljen na jedinične segmente. Ovi segmenti su prikazani kao kvadratići sa
+tankim okvirima, pri čemu broj kvadratića odgovara visini stubića.
+
+Voda se crta iznad stubića tamo gde algoritam odredi da može da se zadrži, i
+vizuelno popunjava prostor između susednih stubića.
+
+Ovakva vizualizacija omogućava intuitivno razumevanje:
+\begin{itemize}
+    \item odnosa između visina stubića,
+    \item mesta na kojima se voda zadržava,
+    \item ukupne količine zadržane vode.
+\end{itemize}
+
+\section{Zaključak i budući rad}
+
+U ovom radu prikazana je implementacija i vizualizacija problema zadržavanja vode
+u interaktivnoj Qt aplikaciji. Projekat ima edukativnu vrednost i može se koristiti
+kao pomoćno sredstvo pri učenju algoritama i struktura podataka.
+
+Moguća proširenja uključuju:
+\begin{itemize}
+    \item animaciju korak-po-korak izvršavanja algoritma,
+    \item prikaz leve i desne maksimalne visine u realnom vremenu,
+    \item podršku za unos podataka iz datoteka,
+    \item poređenje različitih algoritamskih pristupa.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{leetcode}
+LeetCode. Trapping Rain Water.
+\url{https://leetcode.com/problems/trapping-rain-water/}
+
+\bibitem{qt}
+The Qt Company. Qt 6 Documentation: Painting and Graphics.
+\url{https://doc.qt.io/qt-6/painting.html}
+\end{thebibliography}
+
+\end{document}
